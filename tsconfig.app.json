@@ -22,5 +22,6 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "frontend"]
+  "include": ["src"],
+  "exclude": ["src/server"]
 }

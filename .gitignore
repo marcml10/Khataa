@@ -12,7 +12,10 @@ node_modules
 dist
 dist-ssr
 .vite
+.wrangler
 coverage
+playwright-report
+test-results
 *.local
 *.tsbuildinfo
 
@@ -20,6 +23,8 @@ coverage
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 
 # Editors & OS
 .vscode/*
