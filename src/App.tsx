@@ -1,4 +1,4 @@
-import { ViewTransition, startTransition, useEffect, useState } from 'react'
+import { Suspense, ViewTransition, lazy, startTransition, useEffect, useState } from 'react'
 import { defaultVaultSettings, seedJournalEntries, seedMaps, seedNotes } from './client/data/seedData.ts'
 import CommandPalette from './client/features/search/CommandPalette.tsx'
 import { isMindMapRecord } from './client/lib/mapDraft.ts'
@@ -11,6 +11,8 @@ import NotesView from './pages/NotesView.tsx'
 import type { JournalEntry, MindMap, Note, Page, VaultSettings } from './pages/types.ts'
 
 export type { NavProps, Page } from './pages/types.ts'
+
+const MindmapsView = lazy(() => import('./pages/MindmapsView.tsx'))
 
 const NOTES_STORAGE_KEY = 'khataa:notes:v2'
 const MAPS_STORAGE_KEY = 'khataa:maps:v2'
@@ -112,6 +114,17 @@ export default function App() {
     })
   }
 
+  const handleUpdateMap = (updated: MindMap) => {
+    setMaps((prev) => prev.map((map) => (map.id === updated.id ? updated : map)))
+  }
+
+  const handleDeleteMap = (id: string) => {
+    setMaps((prev) => prev.filter((map) => map.id !== id))
+    if (useUiStore.getState().editingMapId === id) {
+      setEditingMapId(null)
+    }
+  }
+
   const handleOpenInMindmaps = (note: Note) => {
     const existing = maps.find((map) => map.sourceNoteId === note.id)
     if (existing) {
@@ -160,6 +173,23 @@ export default function App() {
             onDeleteNote={handleDeleteNote}
             onOpenInMindmaps={handleOpenInMindmaps}
           />
+        ) : activePage === 'Mindmaps' ? (
+          <Suspense
+            fallback={
+              <main className="flex flex-1 items-center justify-center p-8 text-body-md text-on-surface-variant">
+                Loading Excalidraw canvas…
+              </main>
+            }
+          >
+            <MindmapsView
+              maps={maps}
+              notes={notes}
+              onCreateMap={handleCreateMap}
+              onUpdateMap={handleUpdateMap}
+              onDeleteMap={handleDeleteMap}
+              onOpenNote={handleOpenNote}
+            />
+          </Suspense>
         ) : (
           <ModePlaceholder page={activePage} />
         )}
