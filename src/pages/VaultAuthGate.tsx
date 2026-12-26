@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { deriveKeyFingerprint } from '../client/lib/crypto.ts'
 import { AccentMonoBadge } from '../components/khataa/Badge.tsx'
 import { PrimaryButton, SecondaryButton } from '../components/khataa/Button.tsx'
 import { Icon } from '../components/khataa/Icon.tsx'
 import { TextField } from '../components/khataa/Input.tsx'
 import { TabList, TabPanel, TabTrigger, Tabs } from '../components/khataa/Tabs.tsx'
+import SignInView from './SignInView.tsx'
+import SignUpView from './SignUpView.tsx'
 import type { VaultSettings } from './types.ts'
 
 export interface VaultAuthGateProps {
@@ -19,31 +20,14 @@ export default function VaultAuthGate({
   onUpdateSettings,
 }: VaultAuthGateProps) {
   const [tab, setTab] = useState('unlock')
-  const [email, setEmail] = useState(settings.email)
-  const [displayName, setDisplayName] = useState(settings.displayName)
   const [passphrase, setPassphrase] = useState('')
   const [showSecret, setShowSecret] = useState(false)
   const [showRecovery, setShowRecovery] = useState(false)
   const [recoveryInput, setRecoveryInput] = useState('')
   const [notice, setNotice] = useState('')
 
-  const handleSignIn = (event: FormEvent) => {
-    event.preventDefault()
-    onUnlock()
-  }
-
-  const handleCreateVault = async (event: FormEvent) => {
-    event.preventDefault()
-    if (passphrase.trim().length < 8) {
-      setNotice('Master passphrase must be at least 8 characters.')
-      return
-    }
-    const fingerprint = await deriveKeyFingerprint(passphrase)
-    onUpdateSettings({
-      displayName: displayName.trim() || 'Maya Lin',
-      email: email.trim() || 'maya@khataa.studio',
-      keyFingerprint: fingerprint,
-    })
+  const handleCreateVault = (patch: Partial<VaultSettings>) => {
+    onUpdateSettings(patch)
     onUnlock()
   }
 
@@ -95,94 +79,20 @@ export default function VaultAuthGate({
           </TabList>
 
           <TabPanel value="signin">
-            <form id="panel-signin" onSubmit={handleSignIn} className="flex flex-col gap-4">
-              <div>
-                <h2 className="font-display text-headline-md text-on-surface">Sign in to your studio</h2>
-                <p className="text-label-sm text-on-surface-variant">
-                  Access your local notes and Excalidraw boards.
-                </p>
-              </div>
-              <TextField
-                label="Email address"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="maya@khataa.studio"
-                spellCheck={false}
-                autoComplete="email"
-              />
-              <label className="flex flex-col gap-1">
-                <span className="flex items-center justify-between text-label-sm text-on-surface">
-                  <span>Password</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowRecovery(true)}
-                    className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
-                  >
-                    Forgot password?
-                  </button>
-                </span>
-                <div className="relative flex items-center">
-                  <input
-                    type={showSecret ? 'text' : 'password'}
-                    value={passphrase}
-                    onChange={(event) => setPassphrase(event.target.value)}
-                    placeholder="Enter password…"
-                    autoComplete="current-password"
-                    className="w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-2 pr-10 text-body-md text-on-surface focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Toggle password visibility"
-                    onClick={() => setShowSecret((v) => !v)}
-                    className="absolute right-2 rounded p-1 text-on-surface-variant hover:text-on-surface"
-                  >
-                    <Icon name={showSecret ? 'visibility_off' : 'visibility'} size={18} />
-                  </button>
-                </div>
-              </label>
-              <PrimaryButton type="submit" className="w-full">
-                <Icon name="login" size={18} />
-                <span>Sign in to Khataa</span>
-              </PrimaryButton>
-            </form>
+            <SignInView
+              defaultEmail={settings.email}
+              onSubmit={onUnlock}
+              onForgotPassword={() => setShowRecovery(true)}
+            />
           </TabPanel>
 
           <TabPanel value="signup">
-            <form id="panel-signup" onSubmit={(event) => void handleCreateVault(event)} className="flex flex-col gap-4">
-              <div>
-                <h2 className="font-display text-headline-md text-on-surface">Create a new Khataa vault</h2>
-                <p className="text-label-sm text-on-surface-variant">
-                  Your master passphrase derives the local AES-256-GCM key.
-                </p>
-              </div>
-              <TextField
-                label="Display name"
-                value={displayName}
-                onChange={(event) => setDisplayName(event.target.value)}
-                placeholder="Maya Lin"
-              />
-              <TextField
-                label="Email address"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@domain.com"
-                spellCheck={false}
-              />
-              <TextField
-                label="Master passphrase"
-                type="password"
-                value={passphrase}
-                onChange={(event) => setPassphrase(event.target.value)}
-                placeholder="Minimum 12 characters…"
-                hint="PBKDF2-SHA256 · Never leaves your device"
-              />
-              <PrimaryButton type="submit" className="w-full">
-                <Icon name="shield" size={18} />
-                <span>Create encrypted vault</span>
-              </PrimaryButton>
-            </form>
+            <SignUpView
+              defaultDisplayName={settings.displayName}
+              defaultEmail={settings.email}
+              onCreateVault={handleCreateVault}
+              onNotice={setNotice}
+            />
           </TabPanel>
 
           <TabPanel value="unlock">
