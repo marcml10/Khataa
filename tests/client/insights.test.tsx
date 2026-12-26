@@ -1,17 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import App from '../../src/App'
-import type { ApiClient } from '../../src/client/api/client'
-import AppProviders from '../../src/client/providers/AppProviders'
 import CalendarContent from '../../src/pages/CalendarContent'
 import DashboardContent from '../../src/pages/DashboardContent'
 import LibraryContent from '../../src/pages/LibraryContent'
 import SettingsContent from '../../src/pages/SettingsContent'
 import type { Note } from '../../src/pages/types'
-import { WorkspaceIdSchema, type WorkspaceSettings } from '../../src/shared/contracts'
 import { buildCalendarMonthGrid } from '../../src/shared/selectors'
-
-const WORKSPACE_ID = WorkspaceIdSchema.parse('11111111-1111-4111-8111-111111111111')
 
 describe('PR-7 Calendar, Dashboard, and Settings', () => {
   beforeEach(() => {
@@ -84,90 +78,7 @@ describe('PR-7 Calendar, Dashboard, and Settings', () => {
     expect(screen.getByText('1 day')).toBeInTheDocument()
   })
 
-  it('persists Settings updates through PATCH /api/settings', async () => {
-    let serverSettings: WorkspaceSettings = {
-      workspaceId: WORKSPACE_ID,
-      displayName: 'Alex Morgan',
-      email: 'alex@example.com',
-      appearance: 'light',
-      defaultNoteView: 'comfortable',
-      dailyReminder: false,
-      updatedAt: '2026-12-02T10:00:00.000Z',
-    }
-
-    const patchSpy = vi.fn(async ({ json }: { json: Partial<WorkspaceSettings> }) => {
-      serverSettings = { ...serverSettings, ...json, updatedAt: new Date().toISOString() }
-      return new Response(JSON.stringify({ settings: serverSettings }), { status: 200 })
-    })
-
-    const client = {
-      api: {
-        notes: {
-          $get: vi.fn(async () => new Response(JSON.stringify({ notes: [], folders: [] }), { status: 200 })),
-        },
-        maps: {
-          $get: vi.fn(async () => new Response(JSON.stringify({ maps: [] }), { status: 200 })),
-        },
-        dashboard: {
-          $get: vi.fn(
-            async () =>
-              new Response(
-                JSON.stringify({
-                  stats: {
-                    notesCaptured: 0,
-                    notesThisMonth: 0,
-                    ideasConnected: 0,
-                    mindMapCount: 0,
-                    focusStreakDays: 0,
-                    weeklyActivity: [
-                      { label: 'M', date: '2026-11-30', count: 0, heightPct: 0 },
-                      { label: 'T', date: '2026-12-01', count: 0, heightPct: 0 },
-                      { label: 'W', date: '2026-12-02', count: 0, heightPct: 0 },
-                      { label: 'T', date: '2026-12-03', count: 0, heightPct: 0 },
-                      { label: 'F', date: '2026-12-04', count: 0, heightPct: 0 },
-                      { label: 'S', date: '2026-12-05', count: 0, heightPct: 0 },
-                      { label: 'S', date: '2026-12-06', count: 0, heightPct: 0 },
-                    ],
-                  },
-                  folders: [],
-                  calendarDays: [],
-                }),
-                { status: 200 },
-              ),
-          ),
-        },
-        settings: {
-          $get: vi.fn(
-            async () => new Response(JSON.stringify({ settings: serverSettings }), { status: 200 }),
-          ),
-          $patch: patchSpy,
-        },
-      },
-    } as unknown as ApiClient
-
-    render(
-      <AppProviders publishableKey="" apiClient={client}>
-        <App />
-      </AppProviders>,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: /Settings/ }))
-
-    await waitFor(() => {
-      expect(screen.getByLabelText('Appearance')).toHaveValue('light')
-    })
-
-    fireEvent.change(screen.getByLabelText('Appearance'), { target: { value: 'dark' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Daily reminder' }))
-
-    await waitFor(() => {
-      expect(patchSpy).toHaveBeenCalledTimes(2)
-      expect(serverSettings.appearance).toBe('dark')
-      expect(serverSettings.dailyReminder).toBe(true)
-    })
-  })
-
-  it('updates standalone SettingsContent locally when unauthenticated', () => {
+  it('updates standalone SettingsContent locally', () => {
     render(<SettingsContent />)
     const toggle = screen.getByRole('button', { name: 'Daily reminder' })
     expect(toggle).toHaveAttribute('aria-pressed', 'false')

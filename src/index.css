@@ -20,9 +20,6 @@
 @media(min-width:801px) and (max-height:540px){.map-editor-canvas{min-height:260px}}
 .note-format-toolbar{display:flex;align-items:center;gap:6px;margin-top:18px;padding:8px 0 0;border-top:1px solid #f0f0eb}.note-format-toolbar button{width:32px;height:30px;display:grid;place-items:center;border:1px solid #e8e9e3;border-radius:5px;background:#fff;color:#66685f;font-size:13px}.note-format-toolbar button:hover{background:#f3f5f0;border-color:#dfe4d9}.note-format-toolbar button:focus-visible{outline:2px solid #87977f;outline-offset:2px}.note-body-input{margin-top:8px}.note-rich-body{overflow-y:auto;white-space:pre-wrap;cursor:text}.note-rich-body:empty::before{content:attr(data-placeholder);color:#b0b2a9;pointer-events:none}.note-rich-body ul,.note-rich-body ol{margin:8px 0;padding-left:24px}.note-rich-body li{padding-left:3px}.note-rich-body b,.note-rich-body strong{font-weight:700}.note-rich-body i,.note-rich-body em{font-style:italic}
 
-.auth-shell{min-height:100vh;display:grid;place-items:center;background:#f8f8f5;padding:32px}
-.auth-card{display:flex;flex-direction:column;align-items:center;gap:16px}
-.auth-subtitle{margin:0;color:#83847c;font-size:12px}
 .folder-card{text-align:left;cursor:pointer}
 .folder-card-active{border-color:#53674f;background:#f4f7f1}
 .cmdk-backdrop{position:fixed;inset:0;z-index:40;background:#292b2548;display:grid;place-items:start center;padding-top:96px}

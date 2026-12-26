@@ -1,20 +1,7 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useOptionalApiClient } from './client/api/client'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import CommandPalette from './client/features/search/CommandPalette'
 import { clearMapDraftSession, isMindMapRecord, readMapDraftSession, writeMapDraftSession } from './client/lib/mapDraft'
 import { isNoteRecord, readSessionJson, writeSessionJson } from './client/lib/sessionStorage'
-import {
-  useDashboardQuery,
-  useSettingsQuery,
-  useUpdateSettingsMutation,
-} from './client/queries/insights'
-import { useMindMapsQuery, useSaveMindMapMutation } from './client/queries/maps'
-import {
-  useCreateNoteMutation,
-  useDeleteNoteMutation,
-  useNotesQuery,
-  useUpdateNoteMutation,
-} from './client/queries/notes'
 import AppShell from './client/shell/AppShell'
 import { useUiStore } from './client/store/uiStore'
 import CalendarContent from './pages/CalendarContent'
@@ -23,8 +10,7 @@ import HomeContent from './pages/HomeContent'
 import LibraryContent from './pages/LibraryContent'
 import NoteComposer from './pages/components/NoteComposer'
 import SettingsContent from './pages/SettingsContent'
-import type { LibraryFilter, MindMap, Note, NoteFolder, Page } from './pages/types'
-import type { DashboardStats, UpdateSettingsInput, WorkspaceSettings } from './shared/contracts'
+import type { LibraryFilter, MindMap, Note, Page } from './pages/types'
 
 export type { NavProps, Page } from './pages/types'
 
@@ -48,29 +34,23 @@ function isMindMapArray(value: unknown): value is MindMap[] {
   return Array.isArray(value) && value.every(isMindMapRecord)
 }
 
-function categoryToFolder(category: string): NoteFolder {
-  if (category === 'PERSONAL') return 'Personal'
-  if (category === 'WORKSPACE') return 'Workspace'
-  return 'Reading list'
-}
-
 function PageHeader({ activePage, onCreate, onCreateMap, createLabel = 'New note' }: { activePage: Page; onCreate?: () => void; onCreateMap?: () => void; createLabel?: string }) {
   const createAction = createLabel === 'New map' ? onCreateMap : onCreate
   return <header className="page-header"><div><div className="eyebrow">THURSDAY, OCTOBER 24, 2024</div><h1>{activePage === 'Home' ? 'Good morning, Alex' : activePage}</h1><p>{activePage === 'Home' ? 'A little space for all the things on your mind.' : `Your ${activePage.toLowerCase()} space, just the way you left it.`}</p></div>{createAction && <button className="primary-button" onClick={createAction}><span>＋</span> {createLabel}</button>}</header>
 }
 
-function PageBody({ activePage, query, notes, maps, stats, settings, canManage, libraryFilter, setLibraryFilter, onNavigate, onDelete, onShare, onEdit, onOpenMap, onUpdateSettings }: { activePage: Page; query: string; notes: Note[]; maps: MindMap[]; stats?: DashboardStats; settings?: WorkspaceSettings; canManage: boolean; libraryFilter: LibraryFilter; setLibraryFilter: (filter: LibraryFilter) => void; onNavigate: (page: Page) => void; onDelete: (id: string) => void; onShare: () => void; onEdit: (note: Note) => void; onOpenMap: (mindMap: MindMap) => void; onUpdateSettings?: (patch: UpdateSettingsInput) => void }) {
+function PageBody({ activePage, query, notes, maps, canManage, libraryFilter, setLibraryFilter, onNavigate, onDelete, onShare, onEdit, onOpenMap }: { activePage: Page; query: string; notes: Note[]; maps: MindMap[]; canManage: boolean; libraryFilter: LibraryFilter; setLibraryFilter: (filter: LibraryFilter) => void; onNavigate: (page: Page) => void; onDelete: (id: string) => void; onShare: () => void; onEdit: (note: Note) => void; onOpenMap: (mindMap: MindMap) => void }) {
   const noteProps = { notes, query, canManage, onDelete, onShare, onEdit }
   switch (activePage) {
     case 'Home': return <HomeContent {...noteProps} maps={maps} onNavigate={onNavigate} setLibraryFilter={setLibraryFilter} onOpenMap={onOpenMap} />
     case 'Library': return <LibraryContent {...noteProps} maps={maps} filter={libraryFilter} setFilter={setLibraryFilter} onOpenMap={onOpenMap} />
     case 'Calendar': return <CalendarContent notes={notes} onEditNote={onEdit} />
-    case 'Dashboard': return <DashboardContent stats={stats} notes={notes} maps={maps} />
-    case 'Settings': return <SettingsContent settings={settings} onUpdate={onUpdateSettings} />
+    case 'Dashboard': return <DashboardContent notes={notes} maps={maps} />
+    case 'Settings': return <SettingsContent />
   }
 }
 
-function WorkspaceContent({ activePage, query, notes, maps, stats, settings, canManage, libraryFilter, setLibraryFilter, onNavigate, onDelete, onShare, onEdit, onOpenMap, onUpdateSettings, onCreate, onCreateMap, toast }: { activePage: Page; query: string; notes: Note[]; maps: MindMap[]; stats?: DashboardStats; settings?: WorkspaceSettings; canManage: boolean; libraryFilter: LibraryFilter; setLibraryFilter: (filter: LibraryFilter) => void; onNavigate: (page: Page) => void; onDelete: (id: string) => void; onShare: () => void; onEdit: (note: Note) => void; onOpenMap: (mindMap: MindMap) => void; onUpdateSettings?: (patch: UpdateSettingsInput) => void; onCreate?: () => void; onCreateMap?: () => void; toast: string }) {
+function WorkspaceContent({ activePage, query, notes, maps, canManage, libraryFilter, setLibraryFilter, onNavigate, onDelete, onShare, onEdit, onOpenMap, onCreate, onCreateMap, toast }: { activePage: Page; query: string; notes: Note[]; maps: MindMap[]; canManage: boolean; libraryFilter: LibraryFilter; setLibraryFilter: (filter: LibraryFilter) => void; onNavigate: (page: Page) => void; onDelete: (id: string) => void; onShare: () => void; onEdit: (note: Note) => void; onOpenMap: (mindMap: MindMap) => void; onCreate?: () => void; onCreateMap?: () => void; toast: string }) {
   const [isScrolling, setIsScrolling] = useState(false)
   const scrollTimer = useRef<number | null>(null)
   useEffect(() => () => { if (scrollTimer.current !== null) window.clearTimeout(scrollTimer.current) }, [])
@@ -81,31 +61,17 @@ function WorkspaceContent({ activePage, query, notes, maps, stats, settings, can
     scrollTimer.current = window.setTimeout(() => { setIsScrolling(false); scrollTimer.current = null }, 300)
   }
   const createLabel = activePage === 'Library' && libraryFilter === 'maps' ? 'New map' : 'New note'
-  return <main className={`workspace-main${canManage && isScrolling ? ' is-scrolling' : ''}`} onScroll={canManage ? handleScroll : undefined}><PageHeader activePage={activePage} onCreate={onCreate} onCreateMap={onCreateMap} createLabel={createLabel} /><PageBody activePage={activePage} query={query} notes={notes} maps={maps} stats={stats} settings={settings} canManage={canManage} libraryFilter={libraryFilter} setLibraryFilter={setLibraryFilter} onNavigate={onNavigate} onDelete={onDelete} onShare={onShare} onEdit={onEdit} onOpenMap={onOpenMap} onUpdateSettings={onUpdateSettings} />{toast && <div className="share-toast" role="status" aria-live="polite">{toast}</div>}</main>
+  return <main className={`workspace-main${canManage && isScrolling ? ' is-scrolling' : ''}`} onScroll={canManage ? handleScroll : undefined}><PageHeader activePage={activePage} onCreate={onCreate} onCreateMap={onCreateMap} createLabel={createLabel} /><PageBody activePage={activePage} query={query} notes={notes} maps={maps} canManage={canManage} libraryFilter={libraryFilter} setLibraryFilter={setLibraryFilter} onNavigate={onNavigate} onDelete={onDelete} onShare={onShare} onEdit={onEdit} onOpenMap={onOpenMap} />{toast && <div className="share-toast" role="status" aria-live="polite">{toast}</div>}</main>
 }
 
-function App({ userSlot }: { userSlot?: ReactNode }) {
-  const apiClient = useOptionalApiClient()
+function App() {
   const activePage = useUiStore((state) => state.activePage)
   const setActivePage = useUiStore((state) => state.navigate)
   const query = useUiStore((state) => state.searchQuery)
   const libraryFilter = useUiStore((state) => state.libraryFilter)
   const setLibraryFilter = useUiStore((state) => state.setLibraryFilter)
-  const activeNoteId = useUiStore((state) => state.activeNoteId)
-  const setActiveNoteId = useUiStore((state) => state.setActiveNoteId)
   const editingMapId = useUiStore((state) => state.editingMapId)
   const setEditingMapId = useUiStore((state) => state.setEditingMapId)
-
-  const notesQuery = useNotesQuery()
-  const mapsQuery = useMindMapsQuery()
-  const dashboardQuery = useDashboardQuery()
-  const settingsQuery = useSettingsQuery()
-
-  const createNoteMutation = useCreateNoteMutation()
-  const updateNoteMutation = useUpdateNoteMutation()
-  const deleteNoteMutation = useDeleteNoteMutation()
-  const saveMapMutation = useSaveMindMapMutation()
-  const updateSettingsMutation = useUpdateSettingsMutation()
 
   const [localNotes, setLocalNotes] = useState<Note[]>(() => readSessionJson(LOCAL_NOTES_SESSION_KEY, isNoteArray) ?? initialNotes)
   const [localMaps, setLocalMaps] = useState<MindMap[]>(() => readSessionJson(LOCAL_MAPS_SESSION_KEY, isMindMapArray) ?? initialMaps)
@@ -124,90 +90,37 @@ function App({ userSlot }: { userSlot?: ReactNode }) {
   useEffect(() => { if (!toast) return; const timeout = window.setTimeout(() => setToast(''), 2200); return () => window.clearTimeout(timeout) }, [toast])
 
   useEffect(() => {
-    if (apiClient) return
     writeSessionJson(LOCAL_NOTES_SESSION_KEY, localNotes)
-  }, [apiClient, localNotes])
+  }, [localNotes])
 
   useEffect(() => {
-    if (apiClient) return
     writeSessionJson(LOCAL_MAPS_SESSION_KEY, localMaps)
-  }, [apiClient, localMaps])
-
-  const visibleNotes = useMemo(
-    () => (apiClient ? (notesQuery.data?.notes ?? []) : localNotes),
-    [apiClient, localNotes, notesQuery.data?.notes],
-  )
-  const visibleMaps = useMemo(
-    () => (apiClient ? (mapsQuery.data ?? []) : localMaps),
-    [apiClient, localMaps, mapsQuery.data],
-  )
+  }, [localMaps])
 
   const resolvedEditingMap = useMemo(() => {
     if (!editingMapId) return null
     if (editingMap && editingMap.id === editingMapId) return editingMap
-    return visibleMaps.find((map) => map.id === editingMapId) ?? null
-  }, [editingMap, editingMapId, visibleMaps])
+    return localMaps.find((map) => map.id === editingMapId) ?? null
+  }, [editingMap, editingMapId, localMaps])
 
   useEffect(() => {
     if (!editingMapId || editingMapIsNew) return
-    const mapsLoaded = apiClient ? mapsQuery.isSuccess : true
-    if (!mapsLoaded) return
     if (editingMap?.id === editingMapId) return
-    if (!visibleMaps.some((map) => map.id === editingMapId)) {
+    if (!localMaps.some((map) => map.id === editingMapId)) {
       clearMapDraftSession()
       setEditingMapId(null)
     }
-  }, [apiClient, editingMap, editingMapId, editingMapIsNew, mapsQuery.isSuccess, setEditingMapId, visibleMaps])
-
-  useEffect(() => {
-    if (!apiClient || !notesQuery.isSuccess || !activeNoteId) return
-    const existsOnServer = (notesQuery.data?.notes ?? []).some((note) => note.id === activeNoteId)
-    if (!existsOnServer) setActiveNoteId(null)
-  }, [activeNoteId, apiClient, notesQuery.data, notesQuery.isSuccess, setActiveNoteId])
+  }, [editingMap, editingMapId, editingMapIsNew, localMaps, setEditingMapId])
 
   const onDelete = (id: string) => {
-    if (apiClient) {
-      deleteNoteMutation.mutate(id, {
-        onError: () => setToast('Unable to delete note'),
-      })
-      return
-    }
     setLocalNotes((existing) => existing.filter((note) => note.id !== id))
   }
 
   const onSave = async (note: Note) => {
-    if (apiClient) {
-      try {
-        await createNoteMutation.mutateAsync({
-          folder: categoryToFolder(note.category),
-          title: note.title,
-          body: note.body,
-          scheduledFor: note.scheduledFor,
-        })
-      } catch (error) {
-        setToast('Unable to save note')
-        throw error
-      }
-      return
-    }
     setLocalNotes((existing) => [note, ...existing])
   }
 
   const onUpdate = async (note: Note) => {
-    if (apiClient) {
-      try {
-        await updateNoteMutation.mutateAsync({
-          id: note.id,
-          title: note.title,
-          body: note.body,
-          scheduledFor: note.scheduledFor,
-        })
-      } catch (error) {
-        setToast('Unable to update note')
-        throw error
-      }
-      return
-    }
     setLocalNotes((existing) => existing.map((current) => current.id === note.id ? note : current))
   }
 
@@ -235,37 +148,22 @@ function App({ userSlot }: { userSlot?: ReactNode }) {
     setLibraryFilter('maps')
   }
   const saveMap = (mindMap: MindMap) => {
-    if (apiClient) {
-      saveMapMutation.mutate(mindMap, {
-        onError: () => setToast('Unable to save mind map'),
-      })
-      closeMapEditor()
-      return
-    }
     setLocalMaps((existing) => existing.some((map) => map.id === mindMap.id) ? existing.map((map) => map.id === mindMap.id ? mindMap : map) : [mindMap, ...existing])
     closeMapEditor()
   }
-
-  const onUpdateSettings = apiClient
-    ? (patch: UpdateSettingsInput) => {
-        updateSettingsMutation.mutate(patch, {
-          onError: () => setToast('Unable to save settings'),
-        })
-      }
-    : undefined
 
   const renderLaptop = (openComposer: () => void, openNote: (note: Note) => void) => (
     <>
       {resolvedEditingMap
         ? <Suspense fallback={<main className="workspace-main map-editor-page"><section className="map-editor map-editor-loading">Loading whiteboard…</section></main>}><MapEditor key={resolvedEditingMap.id} mindMap={resolvedEditingMap} isNew={editingMapIsNew} onBack={closeMapEditor} onSave={saveMap} /></Suspense>
-        : <WorkspaceContent activePage={activePage} query={query} notes={visibleNotes} maps={visibleMaps} stats={dashboardQuery.data?.stats} settings={settingsQuery.data} canManage libraryFilter={libraryFilter} setLibraryFilter={setLibraryFilter} onNavigate={setActivePage} onDelete={onDelete} onShare={() => setToast('Share link copied')} onEdit={openNote} onOpenMap={openExistingMap} onUpdateSettings={onUpdateSettings} onCreate={openComposer} onCreateMap={openNewMap} toast={toast} />}
-      <CommandPalette notes={visibleNotes} onSelectNote={openNote} onCreateNote={openComposer} />
+        : <WorkspaceContent activePage={activePage} query={query} notes={localNotes} maps={localMaps} canManage libraryFilter={libraryFilter} setLibraryFilter={setLibraryFilter} onNavigate={setActivePage} onDelete={onDelete} onShare={() => setToast('Share link copied')} onEdit={openNote} onOpenMap={openExistingMap} onCreate={openComposer} onCreateMap={openNewMap} toast={toast} />}
+      <CommandPalette notes={localNotes} onSelectNote={openNote} onCreateNote={openComposer} />
     </>
   )
 
   return (
-    <AppShell noteCount={visibleNotes.length} userSlot={userSlot}>
-      <NoteComposer notes={visibleNotes} notesReady={apiClient ? notesQuery.isSuccess : true} onSave={onSave} onUpdate={onUpdate}>{renderLaptop}</NoteComposer>
+    <AppShell noteCount={localNotes.length}>
+      <NoteComposer notes={localNotes} notesReady onSave={onSave} onUpdate={onUpdate}>{renderLaptop}</NoteComposer>
     </AppShell>
   )
 }

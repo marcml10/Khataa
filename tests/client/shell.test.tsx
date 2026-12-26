@@ -1,7 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApiClient } from '../../src/client/api/client'
-import AppProviders from '../../src/client/providers/AppProviders'
 import AppShell from '../../src/client/shell/AppShell'
 import { UI_STORE_SESSION_KEY, useUiStore } from '../../src/client/store/uiStore'
 import type { Page } from '../../src/pages/types'
@@ -79,11 +77,9 @@ describe('uiStore and desktop AppShell', () => {
     const dispatchSpy = vi.spyOn(window, 'dispatchEvent')
 
     render(
-      <AppProviders publishableKey="">
-        <AppShell noteCount={5}>
-          <main>Workspace body</main>
-        </AppShell>
-      </AppProviders>,
+      <AppShell noteCount={5}>
+        <main>Workspace body</main>
+      </AppShell>,
     )
 
     const routes: Page[] = ['Home', 'Library', 'Calendar', 'Dashboard', 'Settings']
@@ -102,20 +98,5 @@ describe('uiStore and desktop AppShell', () => {
 
     expect(dispatchSpy).not.toHaveBeenCalled()
     dispatchSpy.mockRestore()
-  })
-
-  it('attaches Clerk bearer token on hc<AppType> requests', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(JSON.stringify({ ok: true, service: 'khataa-api' }), { status: 200 }))
-
-    const client = createApiClient(async () => 'clerk_test_jwt')
-    await client.api.health.$get()
-
-    expect(fetchSpy).toHaveBeenCalledTimes(1)
-    const requestInit = fetchSpy.mock.calls[0]?.[1]
-    const headers = new Headers(requestInit?.headers)
-    expect(headers.get('Authorization')).toBe('Bearer clerk_test_jwt')
-    fetchSpy.mockRestore()
   })
 })
