@@ -37,3 +37,12 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Agents, skills & planning
+.agents/
+AGENTS.md
+skills-lock.json
+prompt.md
+shortcoming-to-fix.txt
+PLAN.md
+plans/

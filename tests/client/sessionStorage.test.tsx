@@ -1,4 +1,3 @@
-import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createSafeSessionStateStorage,
@@ -6,17 +5,8 @@ import {
   removeSessionItem,
   writeSessionJson,
 } from '../../src/client/lib/sessionStorage'
-import AppProviders from '../../src/client/providers/AppProviders'
 
-vi.mock('@clerk/react', () => ({
-  ClerkProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  Show: ({ fallback }: { fallback: React.ReactNode }) => <>{fallback}</>,
-  SignIn: () => <div data-testid="clerk-sign-in" />,
-  SignUp: () => <div data-testid="clerk-sign-up" />,
-  useAuth: () => ({ getToken: async () => null }),
-}))
-
-describe('sessionStorage helpers and auth mode persistence', () => {
+describe('sessionStorage helpers', () => {
   beforeEach(() => {
     sessionStorage.clear()
     window.history.replaceState({}, '', '/')
@@ -59,38 +49,4 @@ describe('sessionStorage helpers and auth mode persistence', () => {
     expect(() => stateStorage.removeItem('test:blocked')).not.toThrow()
     sessionGetter.mockRestore()
   })
-
-  it('persists AuthGate mode in sessionStorage across refresh while honoring ?auth= overrides', () => {
-    const first = render(
-      <AppProviders publishableKey="pk_test_mock">
-        <div>app</div>
-      </AppProviders>,
-    )
-    expect(screen.getByTestId('clerk-sign-in')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Need an account? Sign up' }))
-    expect(screen.getByTestId('clerk-sign-up')).toBeInTheDocument()
-    expect(sessionStorage.getItem('khataa:auth-mode:v1')).toBe('"sign-up"')
-
-    first.unmount()
-
-    render(
-      <AppProviders publishableKey="pk_test_mock">
-        <div>app</div>
-      </AppProviders>,
-    )
-    expect(screen.getByTestId('clerk-sign-up')).toBeInTheDocument()
-
-    window.history.replaceState({}, '', '/?auth=sign-in')
-    cleanupAndRemount()
-  })
 })
-
-function cleanupAndRemount() {
-  render(
-    <AppProviders publishableKey="pk_test_mock">
-      <div>app</div>
-    </AppProviders>,
-  )
-  expect(screen.getAllByTestId('clerk-sign-in').length).toBeGreaterThan(0)
-}

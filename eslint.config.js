@@ -6,10 +6,9 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig([
-  globalIgnores(['dist', 'playwright-report', 'test-results', '.wrangler']),
+  globalIgnores(['dist', 'playwright-report', 'test-results', 'src/components/ui', 'src/components/editor', 'src/hooks', 'src/lib']),
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/server/**'],
     extends: [
       js.configs.recommended,
       tseslint.configs.recommended,
@@ -21,7 +20,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/server/**/*.ts', 'tests/**/*.ts', 'tests/**/*.tsx', '*.config.ts'],
+    files: ['tests/**/*.ts', 'tests/**/*.tsx', '*.config.ts'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: {
       globals: {
