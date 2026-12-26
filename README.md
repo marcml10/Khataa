@@ -1,49 +1,22 @@
 # Khataa
 
-Khataa is a frontend-only personal workspace for notes, Markdown writing, interactive mind maps, scheduling, and workspace insights. Built with React 19, TypeScript, Vite, Zustand, Tailwind CSS, CodeMirror 6, and Excalidraw.
+Khataa is a laptop-focused, frontend-only private thinking studio uniting Markdown notes with live auto-generated mindmaps, standalone Excalidraw canvases, and client-side AES-256-GCM encrypted journaling. Designed from [DESIGN.md](./DESIGN.md) (`Encrypted MindMap Journal UI`).
 
 ## Features
 
-- **Notes & Folder Organization**: Create, edit, schedule, and filter notes across **Personal**, **Workspace**, and **Reading list** folders, with HTML and plain-text export.
-- **Markdown Editor**: CodeMirror 6 editor with Markdown formatting commands, keyboard shortcuts, and light/dark editor themes.
-- **Mind Maps**: Excalidraw-powered whiteboard editor with scene persistence and PNG thumbnail previews.
-- **Command Palette Search**: Instant keyboard-driven note search and quick creation via `Cmd+K` / `Ctrl+K`.
-- **Calendar & Dashboard**: Monday-first monthly schedule view for dated notes alongside activity and folder analytics.
-- **Session Persistence**: Active navigation, library filters, search queries, composer/whiteboard drafts, calendar state, settings, notes, and mind maps persist across refreshes via `sessionStorage` (`localStorage` additionally stores note draft recovery).
+- **Home Studio**: Hero quick actions, module cards (`Notes & Auto-Maps`, `Excalidraw Mindmaps`, `Encrypted Journal`), recent notes, and vault status summary.
+- **Notes Workspace**: Split rail with tag filters, CodeMirror 6 Markdown editor, and switchable live auto-generated **Excalidraw Map** preview tab.
+- **Mindmaps Canvas**: 3-pane workspace with grouped map rail (`Standalone Excalidraw` / `Synced from Notes`), lazy-loaded Excalidraw stage, PNG snapshot export, and node inspector.
+- **Encrypted Journal**: Client-side **Web Crypto API** (`PBKDF2-SHA256` + `AES-256-GCM`) lock/unlock workflow isolated from search and mindmaps.
+- **Vault & Lock Gate**: Active key fingerprint rotation, inactivity timer settings, recovery verification, JSON snapshot export, purge-keys confirmation, and full-screen lock gate (`Sign in`, `Create vault`, `Unlock`).
+- **Native View Transitions**: React 19 `<ViewTransition>` animations respecting `prefers-reduced-motion`.
 
-## Project Structure
-
-```text
-├── src/
-│   ├── App.tsx            # Top-level application state and view orchestration
-│   ├── client/
-│   │   ├── features/      # Command palette search and feature modules
-│   │   ├── lib/           # SessionStorage, map draft, and Markdown command helpers
-│   │   ├── shell/         # Application shell, sidebar, and topbar
-│   │   └── store/         # Zustand UI store with sessionStorage persistence
-│   ├── pages/             # Home, Library, Calendar, Dashboard, Settings, MapEditor, components
-│   └── shared/            # Shared Zod contracts, note body codecs, and selectors
-└── tests/
-    ├── client/            # Client unit and component tests (Vitest + Testing Library)
-    ├── e2e/               # Playwright end-to-end tests
-    └── shared/            # Shared contract, selector, and note-body tests
-```
-
-## Getting Started
-
-```bash
-npm install
-npm run dev
-```
-
-## Available Scripts
+## Scripts
 
 | Script | Description |
 | --- | --- |
 | `npm run dev` | Start Vite dev server |
 | `npm run build` | Type-check (`tsc -b`) and build client bundle |
-| `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run ESLint across the repository |
-| `npm test` | Run Vitest unit/integration suite once |
-| `npm run test:watch` | Run Vitest in watch mode |
+| `npm test` | Run Vitest unit/component test suite |
 | `npm run test:e2e` | Run Playwright end-to-end tests |

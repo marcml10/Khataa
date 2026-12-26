@@ -5,11 +5,12 @@ import { isMindMapRecord } from './client/lib/mapDraft.ts'
 import { isNoteRecord, readSessionJson, writeSessionJson } from './client/lib/sessionStorage.ts'
 import AppShell from './client/shell/AppShell.tsx'
 import { useUiStore } from './client/store/uiStore.ts'
-import { SurfaceCard } from './components/ui/Card.tsx'
 import HomeView from './pages/HomeView.tsx'
 import JournalView from './pages/JournalView.tsx'
 import NotesView from './pages/NotesView.tsx'
-import type { JournalEntry, MindMap, Note, Page, VaultSettings } from './pages/types.ts'
+import VaultAuthGate from './pages/VaultAuthGate.tsx'
+import VaultView from './pages/VaultView.tsx'
+import type { JournalEntry, MindMap, Note, VaultSettings } from './pages/types.ts'
 
 export type { NavProps, Page } from './pages/types.ts'
 
@@ -18,6 +19,7 @@ const MindmapsView = lazy(() => import('./pages/MindmapsView.tsx'))
 const NOTES_STORAGE_KEY = 'khataa:notes:v2'
 const MAPS_STORAGE_KEY = 'khataa:maps:v2'
 const JOURNAL_STORAGE_KEY = 'khataa:journal:v2'
+const VAULT_STORAGE_KEY = 'khataa:vault:v2'
 
 function isNoteArray(value: unknown): value is Note[] {
   return Array.isArray(value) && value.every(isNoteRecord)
@@ -41,22 +43,23 @@ function isJournalArray(value: unknown): value is JournalEntry[] {
   )
 }
 
-function ModePlaceholder({ page }: { page: Page }) {
+function isVaultSettings(value: unknown): value is VaultSettings {
+  if (!value || typeof value !== 'object') return false
+  const s = value as Partial<VaultSettings>
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-8">
-      <SurfaceCard className="flex flex-col gap-2">
-        <h1 className="font-display text-headline-lg text-on-surface">{page}</h1>
-        <p className="max-w-prose text-body-md text-on-surface-variant">
-          Khataa workspace shell ready. This view is implemented in the next PR in the stack.
-        </p>
-      </SurfaceCard>
-    </main>
+    (s.autoLockMinutes === 5 || s.autoLockMinutes === 15 || s.autoLockMinutes === 60) &&
+    typeof s.encryptByDefault === 'boolean' &&
+    typeof s.hideEncryptedTitles === 'boolean' &&
+    typeof s.keyFingerprint === 'string'
   )
 }
 
 export default function App() {
   const activePage = useUiStore((state) => state.activePage)
   const navigate = useUiStore((state) => state.navigate)
+  const vaultLocked = useUiStore((state) => state.vaultLocked)
+  const lockVault = useUiStore((state) => state.lockVault)
+  const unlockVault = useUiStore((state) => state.unlockVault)
   const setActiveNoteId = useUiStore((state) => state.setActiveNoteId)
   const setActiveJournalId = useUiStore((state) => state.setActiveJournalId)
   const setEditingMapId = useUiStore((state) => state.setEditingMapId)
@@ -66,7 +69,9 @@ export default function App() {
   const [journalEntries, setJournalEntries] = useState<JournalEntry[]>(
     () => readSessionJson(JOURNAL_STORAGE_KEY, isJournalArray) ?? seedJournalEntries,
   )
-  const [vaultSettings] = useState<VaultSettings>(() => defaultVaultSettings)
+  const [vaultSettings, setVaultSettings] = useState<VaultSettings>(
+    () => readSessionJson(VAULT_STORAGE_KEY, isVaultSettings) ?? defaultVaultSettings,
+  )
 
   useEffect(() => {
     writeSessionJson(NOTES_STORAGE_KEY, notes)
@@ -79,6 +84,10 @@ export default function App() {
   useEffect(() => {
     writeSessionJson(JOURNAL_STORAGE_KEY, journalEntries)
   }, [journalEntries])
+
+  useEffect(() => {
+    writeSessionJson(VAULT_STORAGE_KEY, vaultSettings)
+  }, [vaultSettings])
 
   const handleOpenNote = (note: Note) => {
     startTransition(() => {
@@ -200,6 +209,24 @@ export default function App() {
     }
   }
 
+  const handleUpdateVaultSettings = (patch: Partial<VaultSettings>) => {
+    setVaultSettings((prev) => ({ ...prev, ...patch }))
+  }
+
+  const handlePurgeKeys = () => {
+    lockVault()
+  }
+
+  if (vaultLocked) {
+    return (
+      <VaultAuthGate
+        settings={vaultSettings}
+        onUnlock={unlockVault}
+        onUpdateSettings={handleUpdateVaultSettings}
+      />
+    )
+  }
+
   return (
     <AppShell>
       <ViewTransition key={activePage} enter="vt-fade-in" exit="vt-fade-out" default="none">
@@ -249,7 +276,14 @@ export default function App() {
             onNavigate={navigate}
           />
         ) : (
-          <ModePlaceholder page={activePage} />
+          <VaultView
+            settings={vaultSettings}
+            notes={notes}
+            maps={maps}
+            journalEntries={journalEntries}
+            onUpdateSettings={handleUpdateVaultSettings}
+            onPurgeKeys={handlePurgeKeys}
+          />
         )}
       </ViewTransition>
       <CommandPalette
