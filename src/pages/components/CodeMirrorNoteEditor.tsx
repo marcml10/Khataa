@@ -49,21 +49,22 @@ function readActiveFormats(state: EditorState): ActiveFormats {
 }
 
 const lightHighlight = HighlightStyle.define([
-  { tag: tags.heading, fontWeight: '700', color: '#31362d' },
-  { tag: tags.strong, fontWeight: '700', color: '#2b2e26' },
-  { tag: tags.emphasis, fontStyle: 'italic' },
-  { tag: tags.strikethrough, textDecoration: 'line-through', color: '#83847c' },
-  { tag: tags.monospace, fontFamily: 'ui-monospace, monospace', backgroundColor: '#f1f3ee' },
-  { tag: tags.link, color: '#52674e', textDecoration: 'underline' },
+  { tag: tags.heading, fontWeight: '700', fontFamily: '"Red Hat Display", sans-serif', color: '#2A2B51' },
+  { tag: tags.strong, fontWeight: '700', color: '#001B61' },
+  { tag: tags.emphasis, fontStyle: 'italic', color: '#2A2B51' },
+  { tag: tags.strikethrough, textDecoration: 'line-through', color: '#575881' },
+  { tag: tags.monospace, fontFamily: '"Red Hat Mono", monospace', backgroundColor: '#E8E6FF', color: '#2A2B51' },
+  { tag: tags.quote, color: '#575881', fontStyle: 'italic' },
+  { tag: tags.link, color: '#004BE3', textDecoration: 'underline' },
 ])
 
 const darkHighlight = HighlightStyle.define([
-  { tag: tags.heading, fontWeight: '700', color: '#edf1e9' },
-  { tag: tags.strong, fontWeight: '700', color: '#ffffff' },
+  { tag: tags.heading, fontWeight: '700', fontFamily: '"Red Hat Display", sans-serif', color: '#F2F1FF' },
+  { tag: tags.strong, fontWeight: '700', color: '#FFFFFF' },
   { tag: tags.emphasis, fontStyle: 'italic' },
-  { tag: tags.strikethrough, textDecoration: 'line-through', color: '#9aa395' },
-  { tag: tags.monospace, fontFamily: 'ui-monospace, monospace', backgroundColor: '#2d332c' },
-  { tag: tags.link, color: '#a5bd9b', textDecoration: 'underline' },
+  { tag: tags.strikethrough, textDecoration: 'line-through', color: '#9999C6' },
+  { tag: tags.monospace, fontFamily: '"Red Hat Mono", monospace', backgroundColor: '#2A2B51' },
+  { tag: tags.link, color: '#819BFF', textDecoration: 'underline' },
 ])
 
 function buildThemeExtension(theme: 'light' | 'dark') {
@@ -73,30 +74,30 @@ function buildThemeExtension(theme: 'light' | 'dark') {
       {
         '&': {
           backgroundColor: 'transparent',
-          color: isDark ? '#e7ebe3' : '#383b33',
-          fontFamily: "'DM Sans', sans-serif",
-          fontSize: '14px',
+          color: isDark ? '#F2F1FF' : '#2A2B51',
+          fontFamily: '"Instrument Sans", system-ui, sans-serif',
+          fontSize: '16px',
         },
         '.cm-scroller': {
-          fontFamily: "'DM Sans', sans-serif",
-          lineHeight: '1.8',
+          fontFamily: '"Instrument Sans", system-ui, sans-serif',
+          lineHeight: '1.65',
           minHeight: '380px',
         },
         '.cm-content': {
           padding: '8px 0',
-          caretColor: isDark ? '#a5bd9b' : '#52674e',
+          caretColor: isDark ? '#819BFF' : '#004BE3',
         },
         '&.cm-focused': {
           outline: 'none',
         },
         '.cm-cursor': {
-          borderLeftColor: isDark ? '#a5bd9b' : '#52674e',
+          borderLeftColor: isDark ? '#819BFF' : '#004BE3',
         },
         '.cm-selectionBackground, ::selection': {
-          backgroundColor: isDark ? '#3a4937 !important' : '#e5ece0 !important',
+          backgroundColor: isDark ? '#2A2B51 !important' : '#E1E0FF !important',
         },
         '.cm-placeholder': {
-          color: isDark ? '#7f887c' : '#b0b2a9',
+          color: isDark ? '#9999C6' : '#72739E',
         },
       },
       { dark: isDark },
@@ -144,7 +145,7 @@ export default function CodeMirrorNoteEditor({
         history(),
         markdown(),
         EditorView.lineWrapping,
-        placeholder('Start writing in Markdown...'),
+        placeholder('Start writing in Markdown…'),
         EditorView.contentAttributes.of({
           role: 'textbox',
           'aria-label': 'Note body',
@@ -201,7 +202,11 @@ export default function CodeMirrorNoteEditor({
   ) => (
     <button
       type="button"
-      className={`note-toolbar-button${active ? ' active' : ''}`}
+      className={`inline-flex h-8 min-w-8 items-center justify-center rounded-sm border px-2 text-label-sm transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        active
+          ? 'border-primary bg-surface-container text-primary'
+          : 'border-transparent bg-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+      }`}
       aria-label={label}
       aria-pressed={active}
       title={label}
@@ -213,22 +218,26 @@ export default function CodeMirrorNoteEditor({
   )
 
   return (
-    <>
-      <div className="note-format-toolbar" role="toolbar" aria-label="Note formatting">
-        <div className="note-toolbar-group" aria-label="Text style">
+    <div className="khataa-cm-editor flex flex-col gap-3">
+      <div
+        className="flex flex-wrap items-center gap-2 rounded border border-outline-variant bg-surface-container-low p-1.5"
+        role="toolbar"
+        aria-label="Note formatting"
+      >
+        <div className="flex items-center gap-0.5 pr-2 border-r border-outline-variant" aria-label="Text style">
           {toggleButton('Bold', formats.bold, <b>B</b>, toggleInlineWrap('**'))}
           {toggleButton('Italic', formats.italic, <i>I</i>, toggleInlineWrap('*'))}
           {toggleButton('Strikethrough', formats.strike, <s>S</s>, toggleInlineWrap('~~'))}
-          {toggleButton('Inline code', formats.code, <code>`</code>, toggleInlineWrap('`'))}
+          {toggleButton('Inline code', formats.code, <code className="font-mono">`</code>, toggleInlineWrap('`'))}
         </div>
-        <div className="note-toolbar-group" aria-label="Blocks and lists">
+        <div className="flex items-center gap-0.5 pr-2 border-r border-outline-variant" aria-label="Blocks and lists">
           {toggleButton('Heading', formats.heading, <b>H1</b>, toggleLinePrefix('# '))}
           {toggleButton('Bulleted list', formats.bullet, '•≡', toggleLinePrefix('- '))}
           {toggleButton('Numbered list', formats.ordered, '1≡', toggleLinePrefix('1. '))}
           {toggleButton('Checklist', formats.checklist, '☑', toggleLinePrefix('- [ ] '))}
           <button
             type="button"
-            className="note-toolbar-button"
+            className="inline-flex h-8 min-w-8 items-center justify-center rounded-sm px-2 text-label-sm text-on-surface-variant transition-colors duration-state-change ease-state-change hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Toggle task"
             title="Toggle checklist item"
             onMouseDown={(event) => event.preventDefault()}
@@ -237,10 +246,10 @@ export default function CodeMirrorNoteEditor({
             ✓
           </button>
         </div>
-        <div className="note-toolbar-group" aria-label="History">
+        <div className="flex items-center gap-0.5" aria-label="History">
           <button
             type="button"
-            className="note-toolbar-button"
+            className="inline-flex h-8 min-w-8 items-center justify-center rounded-sm px-2 text-label-sm text-on-surface-variant transition-colors duration-state-change ease-state-change hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Undo"
             title="Undo (Ctrl/Cmd+Z)"
             onMouseDown={(event) => event.preventDefault()}
@@ -250,7 +259,7 @@ export default function CodeMirrorNoteEditor({
           </button>
           <button
             type="button"
-            className="note-toolbar-button"
+            className="inline-flex h-8 min-w-8 items-center justify-center rounded-sm px-2 text-label-sm text-on-surface-variant transition-colors duration-state-change ease-state-change hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Redo"
             title="Redo (Ctrl/Cmd+Shift+Z)"
             onMouseDown={(event) => event.preventDefault()}
@@ -260,17 +269,18 @@ export default function CodeMirrorNoteEditor({
           </button>
         </div>
       </div>
+
       {tooLarge && (
-        <p className="note-editor-error" role="alert">
+        <p className="rounded border border-error bg-error-container px-3 py-2 text-label-sm text-on-error-container" role="alert">
           This note is over the 100,000 character limit. Remove some content before saving.
         </p>
       )}
       {message && (
-        <p className="note-editor-error" role="status">
+        <p className="rounded border border-outline-variant bg-surface-container px-3 py-2 text-label-sm text-on-surface" role="status" aria-live="polite">
           {message}
         </p>
       )}
-      <div ref={hostRef} className="note-body-input note-cm-host" />
-    </>
+      <div ref={hostRef} className="min-h-[380px] rounded border border-transparent focus-within:border-outline-variant focus-within:bg-surface-container-lowest/50 px-1" />
+    </div>
   )
 }

@@ -1,11 +1,13 @@
 import { ViewTransition, startTransition, useEffect, useState } from 'react'
 import { defaultVaultSettings, seedJournalEntries, seedMaps, seedNotes } from './client/data/seedData.ts'
+import CommandPalette from './client/features/search/CommandPalette.tsx'
 import { isMindMapRecord } from './client/lib/mapDraft.ts'
 import { isNoteRecord, readSessionJson, writeSessionJson } from './client/lib/sessionStorage.ts'
 import AppShell from './client/shell/AppShell.tsx'
 import { useUiStore } from './client/store/uiStore.ts'
 import { SurfaceCard } from './components/ui/Card.tsx'
 import HomeView from './pages/HomeView.tsx'
+import NotesView from './pages/NotesView.tsx'
 import type { JournalEntry, MindMap, Note, Page, VaultSettings } from './pages/types.ts'
 
 export type { NavProps, Page } from './pages/types.ts'
@@ -82,6 +84,17 @@ export default function App() {
     })
   }
 
+  const handleUpdateNote = (updated: Note) => {
+    setNotes((prev) => prev.map((note) => (note.id === updated.id ? updated : note)))
+  }
+
+  const handleDeleteNote = (id: string) => {
+    setNotes((prev) => prev.filter((note) => note.id !== id))
+    if (useUiStore.getState().activeNoteId === id) {
+      setActiveNoteId(null)
+    }
+  }
+
   const handleCreateMap = () => {
     const newMap: MindMap = {
       id: `map-${Date.now()}`,
@@ -95,6 +108,32 @@ export default function App() {
     setMaps((prev) => [newMap, ...prev])
     startTransition(() => {
       setEditingMapId(newMap.id)
+      navigate('Mindmaps')
+    })
+  }
+
+  const handleOpenInMindmaps = (note: Note) => {
+    const existing = maps.find((map) => map.sourceNoteId === note.id)
+    if (existing) {
+      startTransition(() => {
+        setEditingMapId(existing.id)
+        navigate('Mindmaps')
+      })
+      return
+    }
+    const created: MindMap = {
+      id: `map-sync-${note.id}`,
+      title: note.title || 'Untitled map',
+      updatedAt: Date.now(),
+      kind: 'synced',
+      sourceNoteId: note.id,
+      elements: [],
+      appState: { viewBackgroundColor: '#F8F5FF' },
+      files: {},
+    }
+    setMaps((prev) => [created, ...prev])
+    startTransition(() => {
+      setEditingMapId(created.id)
       navigate('Mindmaps')
     })
   }
@@ -113,10 +152,23 @@ export default function App() {
             onCreateNote={handleCreateNote}
             onCreateMap={handleCreateMap}
           />
+        ) : activePage === 'Notes' ? (
+          <NotesView
+            notes={notes}
+            onCreateNote={handleCreateNote}
+            onUpdateNote={handleUpdateNote}
+            onDeleteNote={handleDeleteNote}
+            onOpenInMindmaps={handleOpenInMindmaps}
+          />
         ) : (
           <ModePlaceholder page={activePage} />
         )}
       </ViewTransition>
+      <CommandPalette
+        notes={notes}
+        onSelectNote={handleOpenNote}
+        onCreateNote={handleCreateNote}
+      />
     </AppShell>
   )
 }
