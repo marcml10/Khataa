@@ -5,6 +5,7 @@ import { EncryptedBadge, UnlockedBadge } from '../components/ui/Badge.tsx'
 import { DangerButton, EncryptButton, PrimaryButton, SecondaryButton } from '../components/ui/Button.tsx'
 import { Icon } from '../components/ui/Icon.tsx'
 import { SearchField } from '../components/ui/Input.tsx'
+import PlateNoteEditor from './components/PlateNoteEditor.tsx'
 import type { JournalEntry, JournalFilter, Page, VaultSettings } from './types.ts'
 
 export interface JournalViewProps {
@@ -394,19 +395,19 @@ export default function JournalView({
                     />
                   </header>
 
-                  <textarea
-                    aria-label="Journal entry body"
-                    rows={16}
-                    value={activeEntry.plainBody ?? ''}
-                    onChange={(event) =>
+                  <PlateNoteEditor
+                    sessionKey={activeEntry.id}
+                    initialValue={activeEntry.plainBody ?? ''}
+                    ariaLabel="Journal entry body"
+                    placeholder="Write freely. Encrypt this entry anytime to seal it client-side…"
+                    minHeightClass="min-h-[320px]"
+                    onChange={(markdown) =>
                       onUpdateEntry({
                         ...activeEntry,
-                        plainBody: event.target.value,
+                        plainBody: markdown,
                         updatedAt: new Date().toISOString().slice(0, 16).replace('T', ' · '),
                       })
                     }
-                    placeholder="Write freely. Encrypt this entry anytime to seal it client-side…"
-                    className="w-full resize-none bg-transparent text-body-lg text-on-surface placeholder:text-on-surface-variant focus-visible:outline-none"
                   />
                 </article>
               )}

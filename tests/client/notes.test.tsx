@@ -31,7 +31,7 @@ describe('NotesView workspace and auto-map generator', () => {
     expect(screen.getByLabelText('Note title')).toHaveValue('Spatial Memory & Retrieval')
 
     fireEvent.click(screen.getByRole('button', { name: 'Acoustics' }))
-    expect(screen.getByText('Architectural Acoustics Notes')).toBeInTheDocument()
+    expect(screen.getByLabelText('Note title')).toHaveValue('Architectural Acoustics Notes')
 
     fireEvent.click(screen.getByRole('tab', { name: /Excalidraw Map/i }))
     expect(screen.getByRole('heading', { name: 'Auto-generated Excalidraw preview' })).toBeInTheDocument()

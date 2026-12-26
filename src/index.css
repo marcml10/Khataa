@@ -276,17 +276,8 @@
   }
 }
 
-/* Excalidraw & CodeMirror integration */
+/* Excalidraw integration */
 .excalidraw-host .excalidraw {
   height: 100%;
   width: 100%;
-}
-
-.khataa-cm-editor .cm-editor {
-  background: transparent;
-}
-
-.khataa-cm-editor .cm-scroller {
-  font-family: var(--font-body);
-  line-height: 1.75;
 }

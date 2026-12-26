@@ -13,15 +13,15 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@codemirror/commands": "^6.11.2",
-    "@codemirror/lang-markdown": "^6.5.3",
-    "@codemirror/language": "^6.13.1",
-    "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.2",
     "@excalidraw/excalidraw": "^0.18.1",
-    "@lezer/highlight": "^1.2.5",
+    "@platejs/basic-nodes": "^53.0.0",
+    "@platejs/link": "^53.3.5",
+    "@platejs/list": "^53.3.13",
+    "@platejs/markdown": "^53.5.10",
+    "platejs": "^53.6.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "remark-gfm": "^4.0.1",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },

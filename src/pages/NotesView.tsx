@@ -8,7 +8,7 @@ import { TabList, TabPanel, TabTrigger, Tabs } from '../components/ui/Tabs.tsx'
 import { MAX_NOTE_BODY_LENGTH } from '../shared/note-body.ts'
 import { deriveAutoMapFromNote } from '../shared/note-to-map.ts'
 import { deriveExcerpt } from '../shared/selectors.ts'
-import CodeMirrorNoteEditor from './components/CodeMirrorNoteEditor.tsx'
+import PlateNoteEditor from './components/PlateNoteEditor.tsx'
 import type { Note } from './types.ts'
 
 export interface NotesViewProps {
@@ -261,12 +261,12 @@ export default function NotesView({
                     placeholder="Untitled note…"
                     className="w-full border-b border-outline-variant bg-transparent pb-2 font-display text-display-lg text-on-surface placeholder:text-on-surface-variant focus-visible:border-primary focus-visible:outline-none"
                   />
-                  <CodeMirrorNoteEditor
+                  <PlateNoteEditor
                     sessionKey={activeNote.id}
                     initialValue={activeNote.body}
-                    editorTheme="light"
+                    ariaLabel="Note body"
+                    placeholder="Start writing your note…"
                     tooLarge={activeNote.body.length > MAX_NOTE_BODY_LENGTH}
-                    message=""
                     onChange={handleBodyChange}
                   />
                 </article>
