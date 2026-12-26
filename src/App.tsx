@@ -1,10 +1,25 @@
-import { ViewTransition } from 'react'
+import { ViewTransition, startTransition, useEffect, useState } from 'react'
+import { defaultVaultSettings, seedJournalEntries, seedMaps, seedNotes } from './client/data/seedData.ts'
+import { isMindMapRecord } from './client/lib/mapDraft.ts'
+import { isNoteRecord, readSessionJson, writeSessionJson } from './client/lib/sessionStorage.ts'
 import AppShell from './client/shell/AppShell.tsx'
 import { useUiStore } from './client/store/uiStore.ts'
 import { SurfaceCard } from './components/ui/Card.tsx'
-import type { Page } from './pages/types.ts'
+import HomeView from './pages/HomeView.tsx'
+import type { JournalEntry, MindMap, Note, Page, VaultSettings } from './pages/types.ts'
 
 export type { NavProps, Page } from './pages/types.ts'
+
+const NOTES_STORAGE_KEY = 'khataa:notes:v2'
+const MAPS_STORAGE_KEY = 'khataa:maps:v2'
+
+function isNoteArray(value: unknown): value is Note[] {
+  return Array.isArray(value) && value.every(isNoteRecord)
+}
+
+function isMindMapArray(value: unknown): value is MindMap[] {
+  return Array.isArray(value) && value.every(isMindMapRecord)
+}
 
 function ModePlaceholder({ page }: { page: Page }) {
   return (
@@ -21,11 +36,86 @@ function ModePlaceholder({ page }: { page: Page }) {
 
 export default function App() {
   const activePage = useUiStore((state) => state.activePage)
+  const navigate = useUiStore((state) => state.navigate)
+  const setActiveNoteId = useUiStore((state) => state.setActiveNoteId)
+  const setEditingMapId = useUiStore((state) => state.setEditingMapId)
+
+  const [notes, setNotes] = useState<Note[]>(() => readSessionJson(NOTES_STORAGE_KEY, isNoteArray) ?? seedNotes)
+  const [maps, setMaps] = useState<MindMap[]>(() => readSessionJson(MAPS_STORAGE_KEY, isMindMapArray) ?? seedMaps)
+  const [journalEntries] = useState<JournalEntry[]>(() => seedJournalEntries)
+  const [vaultSettings] = useState<VaultSettings>(() => defaultVaultSettings)
+
+  useEffect(() => {
+    writeSessionJson(NOTES_STORAGE_KEY, notes)
+  }, [notes])
+
+  useEffect(() => {
+    writeSessionJson(MAPS_STORAGE_KEY, maps)
+  }, [maps])
+
+  const handleOpenNote = (note: Note) => {
+    startTransition(() => {
+      setActiveNoteId(note.id)
+      navigate('Notes')
+    })
+  }
+
+  const handleCreateNote = () => {
+    const now = new Date()
+    const created: Note = {
+      id: `note-${Date.now()}`,
+      updatedAt: now.getTime(),
+      title: 'Untitled note',
+      category: 'PERSONAL',
+      date: now.toISOString().slice(0, 10),
+      color: 'primary',
+      tags: [],
+      syncedMap: true,
+      excerpt: 'Start writing to auto-generate your Excalidraw mindmap.',
+      body: '# Untitled note\n\n- First idea\n',
+      scheduledFor: null,
+    }
+    setNotes((prev) => [created, ...prev])
+    startTransition(() => {
+      setActiveNoteId(created.id)
+      navigate('Notes')
+    })
+  }
+
+  const handleCreateMap = () => {
+    const newMap: MindMap = {
+      id: `map-${Date.now()}`,
+      title: 'Untitled map',
+      updatedAt: Date.now(),
+      kind: 'standalone',
+      elements: [],
+      appState: { viewBackgroundColor: '#F8F5FF' },
+      files: {},
+    }
+    setMaps((prev) => [newMap, ...prev])
+    startTransition(() => {
+      setEditingMapId(newMap.id)
+      navigate('Mindmaps')
+    })
+  }
 
   return (
     <AppShell>
       <ViewTransition key={activePage} enter="vt-fade-in" exit="vt-fade-out" default="none">
-        <ModePlaceholder page={activePage} />
+        {activePage === 'Home' ? (
+          <HomeView
+            notes={notes}
+            maps={maps}
+            journalEntries={journalEntries}
+            vaultSettings={vaultSettings}
+            onNavigate={navigate}
+            onOpenNote={handleOpenNote}
+            onCreateNote={handleCreateNote}
+            onCreateMap={handleCreateMap}
+          />
+        ) : (
+          <ModePlaceholder page={activePage} />
+        )}
       </ViewTransition>
     </AppShell>
   )
