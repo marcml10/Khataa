@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { deriveKeyFingerprint } from '../client/lib/crypto.ts'
-import { DangerButton, PrimaryButton, SecondaryButton } from '../components/ui/Button.tsx'
-import { SurfaceCard } from '../components/ui/Card.tsx'
-import { Icon } from '../components/ui/Icon.tsx'
-import { TextField } from '../components/ui/Input.tsx'
+import { DangerButton, PrimaryButton, SecondaryButton } from '../components/khataa/Button.tsx'
+import { SurfaceCard } from '../components/khataa/Card.tsx'
+import { Icon } from '../components/khataa/Icon.tsx'
+import { TextField } from '../components/khataa/Input.tsx'
 import type { AutoLockMinutes, JournalEntry, MindMap, Note, VaultSettings } from './types.ts'
 
 export interface VaultViewProps {

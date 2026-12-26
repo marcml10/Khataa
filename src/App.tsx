@@ -1,4 +1,5 @@
 import { Suspense, ViewTransition, lazy, startTransition, useEffect, useState } from 'react'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { defaultVaultSettings, seedJournalEntries, seedMaps, seedNotes } from './client/data/seedData.ts'
 import CommandPalette from './client/features/search/CommandPalette.tsx'
 import { isMindMapRecord } from './client/lib/mapDraft.ts'
@@ -228,69 +229,71 @@ export default function App() {
   }
 
   return (
-    <AppShell>
-      <ViewTransition key={activePage} enter="vt-fade-in" exit="vt-fade-out" default="none">
-        {activePage === 'Home' ? (
-          <HomeView
-            notes={notes}
-            maps={maps}
-            journalEntries={journalEntries}
-            vaultSettings={vaultSettings}
-            onNavigate={navigate}
-            onOpenNote={handleOpenNote}
-            onCreateNote={handleCreateNote}
-            onCreateMap={handleCreateMap}
-          />
-        ) : activePage === 'Notes' ? (
-          <NotesView
-            notes={notes}
-            onCreateNote={handleCreateNote}
-            onUpdateNote={handleUpdateNote}
-            onDeleteNote={handleDeleteNote}
-            onOpenInMindmaps={handleOpenInMindmaps}
-          />
-        ) : activePage === 'Mindmaps' ? (
-          <Suspense
-            fallback={
-              <main className="flex flex-1 items-center justify-center p-8 text-body-md text-on-surface-variant">
-                Loading Excalidraw canvas…
-              </main>
-            }
-          >
-            <MindmapsView
-              maps={maps}
+    <TooltipProvider>
+      <AppShell>
+        <ViewTransition key={activePage} enter="vt-fade-in" exit="vt-fade-out" default="none">
+          {activePage === 'Home' ? (
+            <HomeView
               notes={notes}
-              onCreateMap={handleCreateMap}
-              onUpdateMap={handleUpdateMap}
-              onDeleteMap={handleDeleteMap}
+              maps={maps}
+              journalEntries={journalEntries}
+              vaultSettings={vaultSettings}
+              onNavigate={navigate}
               onOpenNote={handleOpenNote}
+              onCreateNote={handleCreateNote}
+              onCreateMap={handleCreateMap}
             />
-          </Suspense>
-        ) : activePage === 'Journal' ? (
-          <JournalView
-            entries={journalEntries}
-            vaultSettings={vaultSettings}
-            onCreateEntry={handleCreateJournal}
-            onUpdateEntry={handleUpdateJournal}
-            onDeleteEntry={handleDeleteJournal}
-            onNavigate={navigate}
-          />
-        ) : (
-          <VaultView
-            settings={vaultSettings}
-            notes={notes}
-            maps={maps}
-            journalEntries={journalEntries}
-            onUpdateSettings={handleUpdateVaultSettings}
-            onPurgeKeys={handlePurgeKeys}
-          />
-        )}
-      </ViewTransition>
-      <CommandPalette
-        notes={notes}
-        onSelectNote={handleOpenNote}
-        onCreateNote={handleCreateNote}
-      />
-    </AppShell>
+          ) : activePage === 'Notes' ? (
+            <NotesView
+              notes={notes}
+              onCreateNote={handleCreateNote}
+              onUpdateNote={handleUpdateNote}
+              onDeleteNote={handleDeleteNote}
+              onOpenInMindmaps={handleOpenInMindmaps}
+            />
+          ) : activePage === 'Mindmaps' ? (
+            <Suspense
+              fallback={
+                <main className="flex flex-1 items-center justify-center p-8 text-body-md text-on-surface-variant">
+                  Loading Excalidraw canvas…
+                </main>
+              }
+            >
+              <MindmapsView
+                maps={maps}
+                notes={notes}
+                onCreateMap={handleCreateMap}
+                onUpdateMap={handleUpdateMap}
+                onDeleteMap={handleDeleteMap}
+                onOpenNote={handleOpenNote}
+              />
+            </Suspense>
+          ) : activePage === 'Journal' ? (
+            <JournalView
+              entries={journalEntries}
+              vaultSettings={vaultSettings}
+              onCreateEntry={handleCreateJournal}
+              onUpdateEntry={handleUpdateJournal}
+              onDeleteEntry={handleDeleteJournal}
+              onNavigate={navigate}
+            />
+          ) : (
+            <VaultView
+              settings={vaultSettings}
+              notes={notes}
+              maps={maps}
+              journalEntries={journalEntries}
+              onUpdateSettings={handleUpdateVaultSettings}
+              onPurgeKeys={handlePurgeKeys}
+            />
+          )}
+        </ViewTransition>
+        <CommandPalette
+          notes={notes}
+          onSelectNote={handleOpenNote}
+          onCreateNote={handleCreateNote}
+        />
+      </AppShell>
+    </TooltipProvider>
   )
 }

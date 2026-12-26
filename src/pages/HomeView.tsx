@@ -1,8 +1,8 @@
 import { startTransition } from 'react'
-import { AccentMonoBadge, EncryptedBadge } from '../components/ui/Badge.tsx'
-import { PrimaryButton, SecondaryButton } from '../components/ui/Button.tsx'
-import { AccentCard, SurfaceCard } from '../components/ui/Card.tsx'
-import { Icon } from '../components/ui/Icon.tsx'
+import { AccentMonoBadge, EncryptedBadge } from '../components/khataa/Badge.tsx'
+import { PrimaryButton, SecondaryButton } from '../components/khataa/Button.tsx'
+import { AccentCard, SurfaceCard } from '../components/khataa/Card.tsx'
+import { Icon } from '../components/khataa/Icon.tsx'
 import type { JournalEntry, MindMap, Note, Page, VaultSettings } from './types.ts'
 
 export interface HomeViewProps {

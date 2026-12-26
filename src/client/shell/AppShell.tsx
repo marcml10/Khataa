@@ -1,6 +1,6 @@
 import { startTransition, useEffect, type ReactNode } from 'react'
-import { Icon } from '../../components/ui/Icon.tsx'
-import { SecondaryButton } from '../../components/ui/Button.tsx'
+import { Icon } from '../../components/khataa/Icon.tsx'
+import { SecondaryButton } from '../../components/khataa/Button.tsx'
 import type { Page } from '../../pages/types.ts'
 import { useUiStore } from '../store/uiStore.ts'
 

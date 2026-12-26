@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { deriveKeyFingerprint } from '../client/lib/crypto.ts'
-import { AccentMonoBadge } from '../components/ui/Badge.tsx'
-import { PrimaryButton, SecondaryButton } from '../components/ui/Button.tsx'
-import { Icon } from '../components/ui/Icon.tsx'
-import { TextField } from '../components/ui/Input.tsx'
-import { TabList, TabPanel, TabTrigger, Tabs } from '../components/ui/Tabs.tsx'
+import { AccentMonoBadge } from '../components/khataa/Badge.tsx'
+import { PrimaryButton, SecondaryButton } from '../components/khataa/Button.tsx'
+import { Icon } from '../components/khataa/Icon.tsx'
+import { TextField } from '../components/khataa/Input.tsx'
+import { TabList, TabPanel, TabTrigger, Tabs } from '../components/khataa/Tabs.tsx'
 import type { VaultSettings } from './types.ts'
 
 export interface VaultAuthGateProps {

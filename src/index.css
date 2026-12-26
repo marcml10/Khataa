@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@plugin "tailwind-scrollbar-hide";
+
+@custom-variant dark (&:is(.dark *));
+
 @theme {
   /* Colors — Khataa Design System (DESIGN.md) */
   --color-primary: #004BE3;
@@ -130,6 +134,8 @@
   --duration-exit: 150ms;
   --duration-enter: 220ms;
   --duration-move: 320ms;
+  --highlight: oklch(0.852 0.199 91.936);
+  --brand: oklch(0.623 0.214 259.815);
 }
 
 @layer base {
@@ -280,4 +286,36 @@
 .excalidraw-host .excalidraw {
   height: 100%;
   width: 100%;
+}
+
+:root {
+  --highlight: #FFE08A;
+  --brand: #004BE3;
+}
+
+.dark {
+  --highlight: oklch(0.852 0.199 91.936);
+  --brand: oklch(0.707 0.165 254.624);
+}
+
+@theme inline {
+  --color-highlight: var(--highlight);
+  --color-brand: var(--brand);
+  /* shadcn semantic aliases mapped to Khataa DESIGN.md palette */
+  --color-foreground: #2A2B51;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #2A2B51;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #2A2B51;
+  --color-primary-foreground: #F2F1FF;
+  --color-secondary-foreground: #FFEFEF;
+  --color-muted: #E8E6FF;
+  --color-muted-foreground: #575881;
+  --color-accent: #E8E6FF;
+  --color-accent-foreground: #2A2B51;
+  --color-destructive: #B41340;
+  --color-destructive-foreground: #FFEFEF;
+  --color-border: #A9A9D7;
+  --color-input: #A9A9D7;
+  --color-ring: #004BE3;
 }
