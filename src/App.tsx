@@ -7,6 +7,7 @@ import AppShell from './client/shell/AppShell.tsx'
 import { useUiStore } from './client/store/uiStore.ts'
 import { SurfaceCard } from './components/ui/Card.tsx'
 import HomeView from './pages/HomeView.tsx'
+import JournalView from './pages/JournalView.tsx'
 import NotesView from './pages/NotesView.tsx'
 import type { JournalEntry, MindMap, Note, Page, VaultSettings } from './pages/types.ts'
 
@@ -16,6 +17,7 @@ const MindmapsView = lazy(() => import('./pages/MindmapsView.tsx'))
 
 const NOTES_STORAGE_KEY = 'khataa:notes:v2'
 const MAPS_STORAGE_KEY = 'khataa:maps:v2'
+const JOURNAL_STORAGE_KEY = 'khataa:journal:v2'
 
 function isNoteArray(value: unknown): value is Note[] {
   return Array.isArray(value) && value.every(isNoteRecord)
@@ -23,6 +25,20 @@ function isNoteArray(value: unknown): value is Note[] {
 
 function isMindMapArray(value: unknown): value is MindMap[] {
   return Array.isArray(value) && value.every(isMindMapRecord)
+}
+
+function isJournalArray(value: unknown): value is JournalEntry[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        typeof (item as Partial<JournalEntry>).id === 'string' &&
+        typeof (item as Partial<JournalEntry>).title === 'string' &&
+        typeof (item as Partial<JournalEntry>).encrypted === 'boolean',
+    )
+  )
 }
 
 function ModePlaceholder({ page }: { page: Page }) {
@@ -42,11 +58,14 @@ export default function App() {
   const activePage = useUiStore((state) => state.activePage)
   const navigate = useUiStore((state) => state.navigate)
   const setActiveNoteId = useUiStore((state) => state.setActiveNoteId)
+  const setActiveJournalId = useUiStore((state) => state.setActiveJournalId)
   const setEditingMapId = useUiStore((state) => state.setEditingMapId)
 
   const [notes, setNotes] = useState<Note[]>(() => readSessionJson(NOTES_STORAGE_KEY, isNoteArray) ?? seedNotes)
   const [maps, setMaps] = useState<MindMap[]>(() => readSessionJson(MAPS_STORAGE_KEY, isMindMapArray) ?? seedMaps)
-  const [journalEntries] = useState<JournalEntry[]>(() => seedJournalEntries)
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>(
+    () => readSessionJson(JOURNAL_STORAGE_KEY, isJournalArray) ?? seedJournalEntries,
+  )
   const [vaultSettings] = useState<VaultSettings>(() => defaultVaultSettings)
 
   useEffect(() => {
@@ -56,6 +75,10 @@ export default function App() {
   useEffect(() => {
     writeSessionJson(MAPS_STORAGE_KEY, maps)
   }, [maps])
+
+  useEffect(() => {
+    writeSessionJson(JOURNAL_STORAGE_KEY, journalEntries)
+  }, [journalEntries])
 
   const handleOpenNote = (note: Note) => {
     startTransition(() => {
@@ -151,6 +174,32 @@ export default function App() {
     })
   }
 
+  const handleCreateJournal = () => {
+    const stamp = new Date().toISOString().slice(0, 16).replace('T', ' · ')
+    const entry: JournalEntry = {
+      id: `journal-${Date.now()}`,
+      title: 'Untitled reflection',
+      createdAt: stamp,
+      updatedAt: stamp,
+      encrypted: false,
+      plainBody: '',
+      keyFingerprint: vaultSettings.keyFingerprint,
+    }
+    setJournalEntries((prev) => [entry, ...prev])
+    startTransition(() => setActiveJournalId(entry.id))
+  }
+
+  const handleUpdateJournal = (updated: JournalEntry) => {
+    setJournalEntries((prev) => prev.map((entry) => (entry.id === updated.id ? updated : entry)))
+  }
+
+  const handleDeleteJournal = (id: string) => {
+    setJournalEntries((prev) => prev.filter((entry) => entry.id !== id))
+    if (useUiStore.getState().activeJournalId === id) {
+      setActiveJournalId(null)
+    }
+  }
+
   return (
     <AppShell>
       <ViewTransition key={activePage} enter="vt-fade-in" exit="vt-fade-out" default="none">
@@ -190,6 +239,15 @@ export default function App() {
               onOpenNote={handleOpenNote}
             />
           </Suspense>
+        ) : activePage === 'Journal' ? (
+          <JournalView
+            entries={journalEntries}
+            vaultSettings={vaultSettings}
+            onCreateEntry={handleCreateJournal}
+            onUpdateEntry={handleUpdateJournal}
+            onDeleteEntry={handleDeleteJournal}
+            onNavigate={navigate}
+          />
         ) : (
           <ModePlaceholder page={activePage} />
         )}
